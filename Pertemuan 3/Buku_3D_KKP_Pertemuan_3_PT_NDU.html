@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buku 3D Interaktif — Kertas Kerja Pemeriksaan (KKP) Pertemuan 3 PT NDU</title>
+<style>
+  :root {
+    --bg-desk: #0b1120;
+    --desk-glow: #1e293b;
+    --paper-left: #f1f5f9;
+    --paper-right: #ffffff;
+    --cover-navy: #0f172a;
+    --spine-shadow: rgba(15, 23, 42, 0.28);
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --accent-blue: #0284c7;
+    --accent-indigo: #4f46e5;
+    --accent-green: #16a34a;
+    --accent-red: #dc2626;
+    --accent-amber: #d97706;
+    --border-subtle: #cbd5e1;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background: radial-gradient(circle at top, var(--desk-glow) 0%, var(--bg-desk) 85%);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px;
+    overflow-x: hidden;
+  }
+
+  /* Header Bar */
+  header {
+    width: 100%;
+    max-width: 1180px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 22px;
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(8px);
+    color: #f8fafc;
+    border-radius: 14px;
+    margin-bottom: 18px;
+    border: 1px solid #334155;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+  }
+
+  .brand-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .brand-title h1 {
+    font-size: 1.15rem;
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-title span {
+    font-size: 0.78rem;
+    color: #94a3b8;
+  }
+
+  .header-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button.btn-tool {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+
+  button.btn-tool:hover {
+    background: #334155;
+    border-color: #38bdf8;
+  }
+
+  button.btn-tool.active {
+    background: var(--accent-blue);
+    border-color: #7dd3fc;
+    color: white;
+  }
+
+  /* Chapter Pill Tabs */
+  .chapter-tabs {
+    width: 100%;
+    max-width: 1180px;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    min-width: 150px;
+    background: rgba(30, 41, 59, 0.8);
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: center;
+  }
+
+  .tab-btn:hover {
+    background: #334155;
+    color: white;
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: white;
+    border-color: #7dd3fc;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
+  }
+
+  /* 3D Book Stage */
+  .book-stage {
+    perspective: 2000px;
+    width: 100%;
+    max-width: 1180px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 0;
+  }
+
+  .book-cover-3d {
+    width: 100%;
+    background: var(--cover-navy);
+    padding: 12px;
+    border-radius: 20px;
+    box-shadow:
+      0 30px 60px -15px rgba(0, 0, 0, 0.75),
+      0 0 0 2px #334155,
+      inset 0 2px 4px rgba(255, 255, 255, 0.1);
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .book-spread {
+    width: 100%;
+    min-height: 610px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    transform-style: preserve-3d;
+    background: #ffffff;
+  }
+
+  /* Book Spine Center Crease */
+  .book-spread::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 36px;
+    transform: translateX(-50%);
+    background: linear-gradient(
+      90deg,
+      rgba(15, 23, 42, 0) 0%,
+      rgba(15, 23, 42, 0.14) 45%,
+      rgba(15, 23, 42, 0.26) 50%,
+      rgba(15, 23, 42, 0.14) 55%,
+      rgba(15, 23, 42, 0) 100%
+    );
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  @media (max-width: 900px) {
+    .book-spread {
+      grid-template-columns: 1fr;
+    }
+    .book-spread::after {
+      display: none;
+    }
+  }
+
+  /* Page Flip Animation */
+  .flip-anim {
+    animation: pageFlip3D 0.55s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  @keyframes pageFlip3D {
+    0% {
+      opacity: 0.35;
+      transform: rotateY(-12deg) scale(0.985);
+    }
+    50% {
+      opacity: 0.75;
+      transform: rotateY(5deg) scale(1.005);
+    }
+    100% {
+      opacity: 1;
+      transform: rotateY(0deg) scale(1);
+    }
+  }
+
+  /* Individual Pages */
+  .page {
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+    max-height: 640px;
+    position: relative;
+  }
+
+  .page-left {
+    background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+    border-right: 1px solid #cbd5e1;
+  }
+
+  .page-right {
+    background: #ffffff;
+  }
+
+  .page-footer-num {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .chapter-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-weight: 700;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    letter-spacing: 0.4px;
+    width: fit-content;
+    border: 1px solid #bae6fd;
+  }
+
+  h2.chapter-title {
+    font-size: 1.3rem;
+    color: #0f172a;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 8px;
+    line-height: 1.3;
+  }
+
+  p.paragraph {
+    font-size: 0.9rem;
+    line-height: 1.58;
+    color: #334155;
+    text-align: justify;
+  }
+
+  /* 3D Pop-Up Paper Card Mechanism */
+  .popup-stage {
+    perspective: 1000px;
+    margin-top: 4px;
+  }
+
+  .popup-lab {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow:
+      0 14px 24px -8px rgba(15, 23, 42, 0.22),
+      0 4px 0 #cbd5e1;
+    transform: rotateX(4deg) translateZ(14px);
+    transition: transform 0.35s ease, box-shadow 0.35s ease;
+  }
+
+  .popup-lab:hover {
+    transform: rotateX(0deg) translateZ(22px);
+    box-shadow:
+      0 20px 30px -10px rgba(2, 132, 199, 0.28),
+      0 6px 0 #94a3b8;
+  }
+
+  .lab-title {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Sticky Note Callout */
+  .sticky-note {
+    background: #fef3c7;
+    border-left: 4px solid var(--accent-amber);
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: #78350f;
+    box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.06);
+  }
+
+  .sticky-note.danger {
+    background: #fef2f2;
+    border-left-color: var(--accent-red);
+    color: #991b1b;
+  }
+
+  .sticky-note.success {
+    background: #f0fdf4;
+    border-left-color: var(--accent-green);
+    color: #166534;
+  }
+
+  /* Pull-Tab Flap (Predict then Reveal) */
+  .pull-tab {
+    background: #f8fafc;
+    border: 1.5px dashed #0284c7;
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .pull-tab:hover {
+    background: #e0f2fe;
+  }
+
+  .pull-tab-header {
+    font-weight: 700;
+    font-size: 0.84rem;
+    color: #0369a1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .pull-tab-content {
+    display: none;
+    margin-top: 8px;
+    font-size: 0.84rem;
+    line-height: 1.48;
+    color: #1e293b;
+    border-top: 1px solid #bae6fd;
+    padding-top: 8px;
+  }
+
+  /* Controls & Readout */
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .control-group label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #334155;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent-blue);
+    cursor: pointer;
+  }
+
+  .lab-readout {
+    background: #0f172a;
+    color: #38bdf8;
+    font-family: 'Consolas', 'Courier New', monospace;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-action-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .btn-chip {
+    background: #e2e8f0;
+    color: #0f172a;
+    border: 1px solid #94a3b8;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-chip:hover {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0284c7;
+  }
+
+  /* Mini Table inside Book */
+  .mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+
+  .mini-table th {
+    background: #1e293b;
+    color: #ffffff;
+    padding: 6px 8px;
+    text-align: left;
+  }
+
+  .mini-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  /* Quiz Options */
+  .quiz-option {
+    display: block;
+    background: #f8fafc;
+    padding: 9px 12px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    border: 1px solid #cbd5e1;
+    font-size: 0.83rem;
+    font-weight: 500;
+    transition: all 0.15s ease;
+  }
+
+  .quiz-option:hover {
+    background: #e0f2fe;
+    border-color: #0284c7;
+  }
+
+  .quiz-option.correct {
+    background: #dcfce7;
+    border-color: var(--accent-green);
+    color: #14532d;
+    font-weight: 700;
+  }
+
+  .quiz-option.wrong {
+    background: #fee2e2;
+    border-color: var(--accent-red);
+    color: #7f1d1d;
+  }
+
+  /* Footer Navigation */
+  .nav-footer {
+    width: 100%;
+    max-width: 1180px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+  }
+
+  .btn-nav {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #ffffff;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+    transition: transform 0.15s ease, opacity 0.2s ease;
+  }
+
+  .btn-nav:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .btn-nav:disabled {
+    background: #475569;
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  /* Presentation / Lecturer Mode */
+  body.presenter-mode .page-right {
+    display: none;
+  }
+  body.presenter-mode .book-spread {
+    grid-template-columns: 1fr;
+  }
+  body.presenter-mode .book-spread::after {
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand-title">
+    <h1><span>📖</span> BUKU 3D INTERAKTIF — KKP AUDIT PERTEMUAN 3</h1>
+    <span>Klien: PT Nusantara Distribusi Utama (NDU) | KAP Swakarsa &amp; Rekan | Periode: 31 Desember 2023</span>
+  </div>
+  <div class="header-controls">
+    <button class="btn-tool" id="btnAudio" onclick="toggleAudio()">🔊 Efek Suara: ON</button>
+    <button class="btn-tool" id="btnPresenter" onclick="togglePresenterMode()">🖥️ Mode Presentasi Lab</button>
+  </div>
+</header>
+
+<div class="chapter-tabs" id="chapterTabs"></div>
+
+<div class="book-stage">
+  <div class="book-cover-3d">
+    <div class="book-spread" id="bookSpread">
+      <!-- Halaman Kiri: Lab Pop-Up 3D -->
+      <div class="page page-left" id="leftPage"></div>
+      <!-- Halaman Kanan: Teori, Standar Audit & Analisis KKP -->
+      <div class="page page-right" id="rightPage"></div>
+    </div>
+  </div>
+</div>
+
+<div class="nav-footer">
+  <button class="btn-nav" id="btnPrev" onclick="prevChapter()" disabled>◄ Halaman Sebelumnya</button>
+  <span id="chapterIndicator" style="color: #f8fafc; font-weight: 700; font-size: 0.92rem;">Bab 1 dari 5</span>
+  <button class="btn-nav" id="btnNext" onclick="nextChapter()">Halaman Selanjutnya ►</button>
+</div>
+
+<script>
+  let currentChapter = 0;
+  let audioMuted = false;
+  let quizScore = 0;
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTone(freq, duration, type = 'sine') {
+    if (audioMuted) return;
+    try {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.045, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  const chapters = [
+    {
+      tabTitle: "Bab 1: Ruang Lingkup & SA 320",
+      badge: "KKP E-1 & E-3 | PERENCANAAN & MATERIALITAS",
+      title: "Profil Audit PT Nusantara Distribusi Utama (NDU)",
+      leftFooter: "Halaman 1 — Simulasi Ambang Batas SA 320",
+      rightFooter: "Halaman 2 — KAP Swakarsa & Rekan",
+      labHtml: `
+        <div class="popup-stage">
+          <div class="popup-lab">
+            <div class="lab-title">⚙️ Pop-Up Lab 1: Kalkulator Materialitas SA 320</div>
+            <p style="font-size:0.82rem; color:#475569;">Uji sensitivitas tingkat materialitas berdasarkan Benchmark Base PT NDU (<strong>Rp 12.500.000.000</strong>):</p>
+            <div class="control-group">
+              <label>Persentase Planning Materiality (PM): <span id="pmPctLbl">1.0%</span></label>
+              <input type="range" min="0.5" max="2.0" step="0.1" value="1.0" oninput="updateMatLab(this.value)">
+            </div>
+            <div class="lab-readout">
+              <span>Planning Materiality (PM):</span>
+              <span id="pmValReadout" style="color:#38bdf8;">Rp 125.000.000</span>
+            </div>
+            <div class="lab-readout">
+              <span>Tolerable Error (TE = 60% PM):</span>
+              <span id="teValReadout" style="color:#34d399;">Rp 75.000.000</span>
+            </div>
+            <div class="lab-readout">
+              <span>Trivial Threshold (SUM = 4% TE):</span>
+              <span id="sumValReadout" style="color:#fbbf24;">Rp 3.000.000</span>
+            </div>
+          </div>
+        </div>
+      `,
+      theoryHtml: `
+        <p class="paragraph">Pada Pertemuan 3, tim audit <strong>KAP Swakarsa &amp; Rekan</strong> melanjutkan pengujian rincian saldo (<em>Tests of Details of Balances</em>) atas siklus penjualan dan penagihan <strong>PT Nusantara Distribusi Utama (NDU)</strong> untuk tahun buku yang berakhir <strong>31 Desember 2023</strong>.</p>
+        <div class="sticky-note">
+          <strong>Parameter Materialitas Acuan (SA 320):</strong><br>
+          • Benchmark Base: Rp 12.500.000.000<br>
+          • Planning Materiality (PM): <strong>Rp 125.000.000</strong><br>
+          • Tolerable Error (TE): <strong>Rp 75.000.000</strong><br>
+          • Clearly Trivial (SUM): <strong>Rp 3.000.000</strong>
+        </div>
+        <p class="paragraph">Fokus utama audit mencakup verifikasi saldo per buku (<em>Unaudited</em>) Piutang Usaha (#11200) senilai <strong>Rp 4.250.000.000</strong> dan Penjualan Grosir (#41100) senilai <strong>Rp 28.500.000.000</strong> terhadap asersi <em>Existence, Occurrence, Cutoff, Accuracy,</em> dan <em>Valuation</em>.</p>
+        <div class="pull-tab" onclick="togglePullTab(this)">
+          <div class="pull-tab-header"><span>🔍 Tarik &amp; Buka: Mengapa Risiko Bawaan Penjualan Dinilai Tinggi?</span><span>▼</span></div>
+          <div class="pull-tab-content">
+            Manajemen PT NDU menetapkan target penjualan agresif pada Kuartal IV dengan skema komisi bulanan berbasis penjualan kotor, sehingga memicu risiko tekanan percepatan pengakuan pendapatan sebelum barang dikirim.
+          </div>
+        </div>
+      `
+    },
+    {
+      tabTitle: "Bab 2: Konfirmasi Piutang SA 505",
+      badge: "KKP E-1.1 & E-4 | KONFIRMASI POSITIF & AGING",
+      title: "Hasil Konfirmasi Piutang & Analisis Umur (Aging)",
+      leftFooter: "Halaman 3 — Simulator Konfirmasi Pelanggan",
+      rightFooter: "Halaman 4 — Dokumentasi SA 505",
+      labHtml: `
+        <div class="popup-stage">
+          <div class="popup-lab">
+            <div class="lab-title">📩 Pop-Up Lab 2: Inspektor Balasan Konfirmasi SA 505</div>
+            <p style="font-size:0.82rem; color:#475569;">Pilih akun pelanggan untuk memeriksa hasil konfirmasi positif per 31/12/2023:</p>
+            <div class="btn-action-group">
+              <button class="btn-chip" onclick="inspectCust('CUST-001')">CUST-001 (Jaya Mapan)</button>
+              <button class="btn-chip" onclick="inspectCust('CUST-002')">CUST-002 (Megah Sentosa)</button>
+              <button class="btn-chip" onclick="inspectCust('CUST-003')">CUST-003 (Elektrindo)</button>
+              <button class="btn-chip" onclick="inspectCust('CUST-004')">CUST-004 (Sumber Rejeki)</button>
+              <button class="btn-chip" onclick="inspectCust('CUST-005')">CUST-005 (Cahaya Mandiri)</button>
+              <button class="btn-chip" onclick="inspectCust('CUST-006')">CUST-006 (Sarana Elektro)</button>
+            </div>
+            <div class="lab-readout">
+              <span>Status Konfirmasi:</span>
+              <span id="confStatusReadout" style="color:#38bdf8;">PILIH PELANGGAN</span>
+            </div>
+            <div id="confDetailBox" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px; font-size:0.83rem; line-height:1.45; color:#1e293b;">
+              Klik salah satu tombol pelanggan di atas untuk melihat perbandingan Saldo Per Buku vs Saldo Konfirmasi serta dampaknya terhadap AJE.
+            </div>
+          </div>
+        </div>
+      `,
+      theoryHtml: `
+        <p class="paragraph">Sesuai <strong>SA 505 (Konfirmasi Eksternal)</strong>, auditor mengirimkan surat konfirmasi positif kepada pelanggan utama PT NDU. Meskipun total Buku Pembantu Piutang cocok dengan Buku Besar (<strong>Rp 4.250.000.000</strong>), jawaban konfirmasi mengungkap sejumlah selisih material (<em>Confirmed with Exception</em>).</p>
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>Pelanggan</th>
+              <th>Per Buku</th>
+              <th>Selisih Audit</th>
+              <th>Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>CV Megah Sentosa</td>
+              <td>Rp 1.070 jt</td>
+              <td style="color:#dc2626; font-weight:700;">-Rp 820 jt</td>
+              <td>Cutoff (AJE-2)</td>
+            </tr>
+            <tr>
+              <td>PT Elektrindo</td>
+              <td>Rp 490 jt</td>
+              <td style="color:#dc2626; font-weight:700;">-Rp 310 jt</td>
+              <td>Fiktif (AJE-1)</td>
+            </tr>
+            <tr>
+              <td>PT Sarana Elektro</td>
+              <td>Rp 1.100 jt</td>
+              <td style="color:#16a34a; font-weight:700;">+Rp 30 jt</td>
+              <td>Underbilled (AJE-3)</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="sticky-note danger">
+          <strong>Defisiensi Limit Kredit (CUST-004):</strong> Toko Sumber Rejeki memiliki saldo Rp 450.000.000, melampaui plafon kredit resmi Rp 200.000.000 karena di-bypass oleh tenaga penjual.
+        </div>
+      `
+    },
+    {
+      tabTitle: "Bab 3: Uji Cutoff, STOT & Lapping",
+      badge: "KKP E-1.3 | SUBSTANTIVE TEST & FRAUD RISK",
+      title: "Pengujian Pisah Batas Penjualan & Lapping Kas",
+      leftFooter: "Halaman 5 — Pemindai Bukti Pengiriman & Setoran",
+      rightFooter: "Halaman 6 — Evaluasi PSAK 72 & SA 240",
+      labHtml: `
+        <div class="popup-stage">
+          <div class="popup-lab">
+            <div class="lab-title">🚨 Pop-Up Lab 3: Simulator Vouching & Proof of Cash</div>
+            <div class="control-group">
+              <label>Pilih Sampel Transaksi Pengujian (Faktur / Bukti Kas):</label>
+              <select id="trxSelect" onchange="inspectTrx(this.value)" style="padding:8px; border-radius:6px; border:1px solid #94a3b8; font-size:0.83rem; font-weight:600;">
+                <option value="INV-8811">INV-2023-8811 — CV Megah Sentosa (Rp 820.000.000)</option>
+                <option value="INV-8812">INV-2023-8812 — PT Elektrindo (Rp 310.000.000)</option>
+                <option value="INV-8815">INV-2023-8815 — PT Sarana Elektro (Rp 120.000.000)</option>
+                <option value="CR-1202">CR-2023-1202 — CV Cahaya Mandiri (Rp 120.000.000)</option>
+              </select>
+            </div>
+            <div class="lab-readout">
+              <span>Temuan Pengujian:</span>
+              <span id="trxFlagReadout" style="color:#f87171;">ANOMALI CUTOFF</span>
+            </div>
+            <div id="trxDetailBox" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px; font-size:0.83rem; line-height:1.45; color:#1e293b;">
+              <strong>Dokumen:</strong> Faktur tgl 29/12/2023, Surat Jalan BL-2023-7722 baru dikirim <strong>03/01/2024</strong>.<br>
+              <strong>Analisis PSAK 72:</strong> Pengendalian barang belum berpindah pada 31/12/2023. Wajib koreksi melalui <strong>AJE-2</strong>.
+            </div>
+          </div>
+        </div>
+      `,
+      theoryHtml: `
+        <p class="paragraph">Pengujian pisah batas (<em>cutoff test</em>) atas sampel faktur akhir Desember 2023 membuktikan adanya penyajian lebih (<em>overstatement</em>) penjualan bruto sebesar <strong>Rp 1.130.000.000</strong> dari transaksi fiktif (INV-8812) dan pengiriman Januari 2024 (INV-8811), yang sebagian diimbangi kurang catat harga satuan (INV-8815) sebesar <strong>Rp 30.000.000</strong>.</p>
+        <div class="sticky-note">
+          <strong>Indikasi Fraud Lapping (CR-2023-1202):</strong> Pelunasan piutang CV Cahaya Mandiri sebesar Rp 120.000.000 diterima pada <strong>10 Desember 2023</strong>, namun baru dicatat dan disetor ke bank pada <strong>18 Desember 2023</strong> (tertahan 8 hari oleh kasir).
+        </div>
+        <div class="pull-tab" onclick="togglePullTab(this)">
+          <div class="pull-tab-header"><span>🔍 Tarik &amp; Buka: Bagaimana Mencegah Lapping &amp; Bypass Kredit?</span><span>▼</span></div>
+          <div class="pull-tab-content">
+            1. Terapkan pemisahan tugas (<em>Segregation of Duties</em>) antara kasir penerima uang dan staf buku pembantu piutang serta wajibkan setor utuh H+1.<br>
+            2. Aktifkan <em>hard-lock</em> pada sistem ERP untuk memblokir order di atas limit kredit dan mewajibkan <em>Three-Way Match</em> (PO–BL–Invoice).
+          </div>
+        </div>
+      `
+    },
+    {
+      tabTitle: "Bab 4: Top Schedule & AJE (E-1/E-2)",
+      badge: "KKP E-1 & E-2 | REKONSILIASI SALDO AUDITED",
+      title: "Ikhtisar Jurnal Penyesuaian (AJE) & Saldo Akhir",
+      leftFooter: "Halaman 7 — Simulasi Interaktif Top Schedule E-1",
+      rightFooter: "Halaman 8 — Dampak Opini Audit SA 700",
+      labHtml: `
+        <div class="popup-stage">
+          <div class="popup-lab">
+            <div class="lab-title">🧮 Pop-Up Lab 4: Simulator Posting AJE ke Top Schedule E-1</div>
+            <p style="font-size:0.8rem; color:#475569;">Centang usulan jurnal penyesuaian di bawah untuk melihat saldo <em>Audited</em> secara real-time:</p>
+            <div style="display:flex; flex-direction:column; gap:6px; font-size:0.81rem; color:#0f172a;">
+              <label><input type="checkbox" id="chk1" checked onchange="recalcTopSchedule()"> <strong>AJE-1:</strong> Koreksi Penjualan Fiktif INV-8812 (-Rp 310.000.000)</label>
+              <label><input type="checkbox" id="chk2" checked onchange="recalcTopSchedule()"> <strong>AJE-2:</strong> Koreksi Cutoff INV-8811 (-Rp 820.000.000)</label>
+              <label><input type="checkbox" id="chk3" checked onchange="recalcTopSchedule()"> <strong>AJE-3:</strong> Koreksi Underbilled INV-8815 (+Rp 30.000.000)</label>
+              <label><input type="checkbox" id="chk4" checked onchange="recalcTopSchedule()"> <strong>AJE-4:</strong> Tambahan Penyisihan Piutang CKP (+Rp 42.500.000)</label>
+            </div>
+            <div class="lab-readout">
+              <span>Piutang Usaha (#11200) Audited:</span>
+              <span id="audArReadout" style="color:#38bdf8;">Rp 3.150.000.000</span>
+            </div>
+            <div class="lab-readout">
+              <span>Penyisihan Piutang (#11250) Audited:</span>
+              <span id="audCkpReadout" style="color:#fbbf24;">(Rp 255.000.000)</span>
+            </div>
+            <div class="lab-readout">
+              <span>Penjualan Grosir (#41100) Audited:</span>
+              <span id="audSalesReadout" style="color:#34d399;">Rp 27.400.000.000</span>
+            </div>
+          </div>
+        </div>
+      `,
+      theoryHtml: `
+        <p class="paragraph">Seluruh temuan audit dirangkum dalam <strong>Schedule of Proposed AJE (Indeks E-2)</strong> dengan total mutasi seimbang sebesar <strong>Rp 1.202.500.000</strong>. Setelah penyesuaian dibukukan, saldo siklus penjualan menjadi wajar sesuai SAK Indonesia.</p>
+        <div class="sticky-note success">
+          <strong>Posisi Saldo Per Audit (31 Desember 2023):</strong><br>
+          • Piutang Usaha Bruto (#11200): <strong>Rp 3.150.000.000</strong><br>
+          • Penyisihan Piutang (#11250): <strong>(Rp 255.000.000)</strong><br>
+          • Piutang Usaha Neto: <strong>Rp 2.895.000.000</strong><br>
+          • Penjualan Grosir (#41100): <strong>Rp 27.400.000.000</strong>
+        </div>
+        <p class="paragraph"><strong>Formulasi Opini (SA 700 / SA 705):</strong> Karena dampak salah saji bersih sebesar Rp 1.142.500.000 melampaui TE (Rp 75.000.000), manajemen wajib menyetujui seluruh AJE-1 s.d. AJE-4 agar KAP dapat menerbitkan <strong>Opini Tanpa Modifikasian (Wajar Tanpa Pengecualian)</strong>.</p>
+      `
+    },
+    {
+      tabTitle: "Bab 5: Evaluasi & Kuis Audit",
+      badge: "KKP E-5 | UJI KOMPETENSI AUDITOR",
+      title: "Evaluasi Skeptisisme Profesional & Sign-Off KKP",
+      leftFooter: "Halaman 9 — Tantangan Evaluasi Kasus PT NDU",
+      rightFooter: "Halaman 10 — Lembar Otorisasi KAP",
+      labHtml: `
+        <div class="popup-stage">
+          <div class="popup-lab">
+            <div class="lab-title">🏆 Pop-Up Lab 5: Kuis Evaluasi KKP Pertemuan 3</div>
+            <div style="font-size:0.82rem; font-weight:700; color:#0f172a;">1. Berapa tambahan Penyisihan Piutang Tak Tertagih (AJE-4) akibat eksposur over-limit Toko Sumber Rejeki?</div>
+            <div>
+              <div class="quiz-option" onclick="checkQuiz(1, this, false)">A. Rp 30.000.000</div>
+              <div class="quiz-option" onclick="checkQuiz(1, this, true)">B. Rp 42.500.000 (CKP naik dari Rp 212,5 jt menjadi Rp 255 jt)</div>
+              <div class="quiz-option" onclick="checkQuiz(1, this, false)">C. Rp 120.000.000</div>
+            </div>
+            <div style="font-size:0.82rem; font-weight:700; color:#0f172a; margin-top:4px;">2. Mengapa jawaban konfirmasi CV Megah Sentosa berselisih Rp 820.000.000?</div>
+            <div>
+              <div class="quiz-option" onclick="checkQuiz(2, this, true)">A. Pelanggaran pisah batas (INV-8811 baru dikirim 03 Januari 2024)</div>
+              <div class="quiz-option" onclick="checkQuiz(2, this, false)">B. Pelunasan pelanggan ditahan kasir selama 8 hari</div>
+            </div>
+            <div class="lab-readout">
+              <span>Skor Evaluasi Auditor:</span>
+              <span id="finalScoreReadout" style="color:#fbbf24;">0 / 100</span>
+            </div>
+          </div>
+        </div>
+      `,
+      theoryHtml: `
+        <p class="paragraph">Seluruh rangkaian dokumentasi Kertas Kerja Pemeriksaan Pertemuan 3 (Indeks <strong>E-1</strong> hingga <strong>E-5</strong>) telah disusun berkesinambungan dengan data dasar Pertemuan 1 dan diverifikasi secara berjenjang oleh tim perikatan KAP Swakarsa &amp; Rekan.</p>
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>Peran Tim Audit</th>
+              <th>Inisial</th>
+              <th>Tanggal</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Senior Auditor (Prepared By)</td>
+              <td><strong>SA</strong></td>
+              <td>15/01/2024</td>
+              <td style="color:#16a34a; font-weight:700;">Selesai</td>
+            </tr>
+            <tr>
+              <td>Audit Manager (Reviewed By)</td>
+              <td><strong>AM</strong></td>
+              <td>18/01/2024</td>
+              <td style="color:#16a34a; font-weight:700;">Direview</td>
+            </tr>
+            <tr>
+              <td>Audit Partner, CPA (Approved)</td>
+              <td><strong>AP</strong></td>
+              <td>20/01/2024</td>
+              <td style="color:#16a34a; font-weight:700;">Disetujui</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="sticky-note">
+          <strong>Catatan Penyimpanan:</strong> File KKP Excel dan Dokumen Naratif Pertemuan 3 telah terarsip pada folder <em>AUDITING-2 kelas F / Pertemuan 3</em>.
+        </div>
+      `
+    }
+  ];
+
+  const quizAnswers = { 1: false, 2: false };
+
+  function renderTabs() {
+    const tabContainer = document.getElementById('chapterTabs');
+    tabContainer.innerHTML = chapters.map((ch, i) => `
+      <button class="tab-btn ${i === currentChapter ? 'active' : ''}" onclick="goToChapter(${i})">
+        ${ch.tabTitle}
+      </button>
+    `).join('');
+  }
+
+  function renderChapter() {
+    playTone(440, 0.06, 'triangle');
+    const spread = document.getElementById('bookSpread');
+    spread.classList.remove('flip-anim');
+    void spread.offsetWidth;
+    spread.classList.add('flip-anim');
+
+    const ch = chapters[currentChapter];
+    document.getElementById('leftPage').innerHTML = `
+      <span class="chapter-badge">${ch.badge}</span>
+      ${ch.labHtml}
+      <div class="page-footer-num">
+        <span>${ch.leftFooter}</span>
+        <span>PT NDU — FY 2023</span>
+      </div>
+    `;
+
+    document.getElementById('rightPage').innerHTML = `
+      <h2 class="chapter-title">${ch.title}</h2>
+      ${ch.theoryHtml}
+      <div class="page-footer-num">
+        <span>${ch.rightFooter}</span>
+        <span>SA / PSAK Compliant</span>
+      </div>
+    `;
+
+    document.getElementById('chapterIndicator').innerText = `Bab ${currentChapter + 1} dari ${chapters.length}`;
+    document.getElementById('btnPrev').disabled = currentChapter === 0;
+    document.getElementById('btnNext').disabled = currentChapter === chapters.length - 1;
+    renderTabs();
+  }
+
+  function goToChapter(idx) {
+    currentChapter = idx;
+    renderChapter();
+  }
+
+  function nextChapter() {
+    if (currentChapter < chapters.length - 1) {
+      currentChapter++;
+      renderChapter();
+    }
+  }
+
+  function prevChapter() {
+    if (currentChapter > 0) {
+      currentChapter--;
+      renderChapter();
+    }
+  }
+
+  function togglePullTab(el) {
+    playTone(620, 0.04);
+    const content = el.querySelector('.pull-tab-content');
+    const arrow = el.querySelector('.pull-tab-header span:last-child');
+    const isOpen = content.style.display === 'block';
+    content.style.display = isOpen ? 'none' : 'block';
+    arrow.innerText = isOpen ? '▼' : '▲';
+  }
+
+  function toggleAudio() {
+    audioMuted = !audioMuted;
+    const btn = document.getElementById('btnAudio');
+    btn.innerText = audioMuted ? '🔇 Efek Suara: OFF' : '🔊 Efek Suara: ON';
+    btn.classList.toggle('active', !audioMuted);
+  }
+
+  function togglePresenterMode() {
+    document.body.classList.toggle('presenter-mode');
+    const btn = document.getElementById('btnPresenter');
+    btn.classList.toggle('active');
+  }
+
+  // Lab 1: Materiality
+  function updateMatLab(pct) {
+    playTone(350 + parseFloat(pct) * 120, 0.03);
+    const base = 12500000000;
+    const pm = Math.round(base * (parseFloat(pct) / 100));
+    const te = Math.round(pm * 0.60);
+    const sum = Math.round(te * 0.04);
+    document.getElementById('pmPctLbl').innerText = parseFloat(pct).toFixed(1) + '%';
+    document.getElementById('pmValReadout').innerText = 'Rp ' + pm.toLocaleString('id-ID');
+    document.getElementById('teValReadout').innerText = 'Rp ' + te.toLocaleString('id-ID');
+    document.getElementById('sumValReadout').innerText = 'Rp ' + sum.toLocaleString('id-ID');
+  }
+
+  // Lab 2: Confirmation Inspector
+  function inspectCust(code) {
+    playTone(580, 0.05);
+    const data = {
+      'CUST-001': {
+        status: 'CB — COCOK (Rp 450.000.000)',
+        color: '#34d399',
+        detail: '<strong>PT Jaya Mapan:</strong> Saldo per buku Rp 450.000.000 cocok 100% dengan jawaban konfirmasi pelanggan. Faktur INV-2023-8810 didukung BL-2023-7721 tertanggal 28/12/2023.'
+      },
+      'CUST-002': {
+        status: 'CE — SELISIH CUTOFF (-Rp 820.000.000)',
+        color: '#f87171',
+        detail: '<strong>CV Megah Sentosa:</strong> Saldo per buku Rp 1.070.000.000 vs Konfirmasi Rp 250.000.000. Pelanggan menolak mengakui INV-2023-8811 (Rp 820 jt) karena barang baru diterima 03/01/2024. Koreksi <strong>AJE-2</strong>.'
+      },
+      'CUST-003': {
+        status: 'CE — PENJUALAN FIKTIF (-Rp 310.000.000)',
+        color: '#f87171',
+        detail: '<strong>PT Elektrindo:</strong> Saldo per buku Rp 490.000.000 vs Konfirmasi Rp 180.000.000. Tidak ada bukti pengiriman (Bill of Lading) atas INV-2023-8812 senilai Rp 310.000.000. Koreksi <strong>AJE-1</strong>.'
+      },
+      'CUST-004': {
+        status: 'OVER-LIMIT KREDIT (Eksposur Rp 450.000.000)',
+        color: '#fbbf24',
+        detail: '<strong>Toko Sumber Rejeki:</strong> Saldo dikonfirmasi cocok Rp 450.000.000, namun melampaui plafon kredit resmi Rp 200.000.000 akibat bypass salesman. Diusulkan tambahan CKP Rp 42.500.000 melalui <strong>AJE-4</strong>.'
+      },
+      'CUST-005': {
+        status: 'CE — INDIKASI LAPPING (Rp 120.000.000)',
+        color: '#f87171',
+        detail: '<strong>CV Cahaya Mandiri:</strong> Saldo per buku Rp 120.000.000 vs Konfirmasi Rp 0. Pelanggan telah membayar 10/12/2023 (CR-2023-1202), namun uang ditahan kasir 8 hari hingga disetor 18/12/2023.'
+      },
+      'CUST-006': {
+        status: 'CE — UNDERBILLED (+Rp 30.000.000)',
+        color: '#38bdf8',
+        detail: '<strong>PT Sarana Elektro:</strong> Saldo per buku Rp 1.100.000.000 vs Konfirmasi Rp 1.130.000.000. Kesalahan tarif penagihan INV-2023-8815 (ditagih Rp 1,2 jt/unit, seharusnya Rp 1,5 jt/unit x 100 unit). Koreksi <strong>AJE-3</strong>.'
+      }
+    };
+    const item = data[code];
+    const stEl = document.getElementById('confStatusReadout');
+    stEl.innerText = item.status;
+    stEl.style.color = item.color;
+    document.getElementById('confDetailBox').innerHTML = item.detail;
+  }
+
+  // Lab 3: STOT & Proof of Cash
+  function inspectTrx(val) {
+    playTone(500, 0.05);
+    const map = {
+      'INV-8811': {
+        flag: 'ANOMALI CUTOFF (AJE-2)',
+        color: '#fbbf24',
+        desc: '<strong>Dokumen:</strong> Faktur tgl 29/12/2023, Surat Jalan BL-2023-7722 baru dikirim <strong>03/01/2024</strong>.<br><strong>Analisis PSAK 72:</strong> Pengendalian barang belum berpindah pada 31/12/2023. Wajib koreksi melalui <strong>AJE-2</strong> (-Rp 820.000.000).'
+      },
+      'INV-8812': {
+        flag: 'SHAM SALES / FIKTIF (AJE-1)',
+        color: '#f87171',
+        desc: '<strong>Dokumen:</strong> Faktur tgl 30/12/2023 sebesar Rp 310.000.000 tanpa dokumen pengiriman (Bill of Lading).<br><strong>Analisis SA 240:</strong> Indikasi pengakuan pendapatan fiktif akhir tahun. Wajib dieliminasi melalui <strong>AJE-1</strong>.'
+      },
+      'INV-8815': {
+        flag: 'PRICING ERROR / UNDERBILLED (AJE-3)',
+        color: '#38bdf8',
+        desc: '<strong>Dokumen:</strong> Faktur tgl 31/12/2023 (BL-2023-7726) ditagih Rp 120.000.000 (100 unit @ Rp 1,2 jt), sedangkan Master Price List resmi Rp 1,5 jt/unit.<br><strong>Analisis Accuracy:</strong> Kurang tagih Rp 30.000.000, dikoreksi melalui <strong>AJE-3</strong>.'
+      },
+      'CR-1202': {
+        flag: 'INDIKASI FRAUD LAPPING (SA 240)',
+        color: '#f87171',
+        desc: '<strong>Dokumen:</strong> Prelisting kas CV Cahaya Mandiri diterima <strong>10/12/2023</strong> sebesar Rp 120.000.000, tetapi baru dijurnal dan disetor ke bank pada <strong>18/12/2023</strong>.<br><strong>Rekomendasi:</strong> Pisahkan fungsi kasir fisik dari pencatatan piutang.'
+      }
+    };
+    const item = map[val];
+    const fl = document.getElementById('trxFlagReadout');
+    fl.innerText = item.flag;
+    fl.style.color = item.color;
+    document.getElementById('trxDetailBox').innerHTML = item.desc;
+  }
+
+  // Lab 4: Top Schedule Recalculation
+  function recalcTopSchedule() {
+    playTone(640, 0.04);
+    let ar = 4250000000;
+    let ckp = 212500000;
+    let sales = 28500000000;
+
+    if (document.getElementById('chk1').checked) { ar -= 310000000; sales -= 310000000; }
+    if (document.getElementById('chk2').checked) { ar -= 820000000; sales -= 820000000; }
+    if (document.getElementById('chk3').checked) { ar += 30000000; sales += 30000000; }
+    if (document.getElementById('chk4').checked) { ckp += 42500000; }
+
+    document.getElementById('audArReadout').innerText = 'Rp ' + ar.toLocaleString('id-ID');
+    document.getElementById('audCkpReadout').innerText = '(Rp ' + ckp.toLocaleString('id-ID') + ')';
+    document.getElementById('audSalesReadout').innerText = 'Rp ' + sales.toLocaleString('id-ID');
+  }
+
+  // Lab 5: Quiz
+  function checkQuiz(qNum, el, isCorrect) {
+    const siblings = el.parentElement.querySelectorAll('.quiz-option');
+    siblings.forEach(s => s.classList.remove('correct', 'wrong'));
+    if (isCorrect) {
+      playTone(880, 0.09);
+      el.classList.add('correct');
+      quizAnswers[qNum] = true;
+    } else {
+      playTone(220, 0.14, 'sawtooth');
+      el.classList.add('wrong');
+      quizAnswers[qNum] = false;
+    }
+    const score = (quizAnswers[1] ? 50 : 0) + (quizAnswers[2] ? 50 : 0);
+    document.getElementById('finalScoreReadout').innerText = score === 100 ? '100 / 100 (Lulus Sempurna ⭐⭐⭐)' : `${score} / 100`;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') nextChapter();
+    if (e.key === 'ArrowLeft') prevChapter();
+  });
+
+  window.onload = renderChapter;
+</script>
+</body>
+</html>

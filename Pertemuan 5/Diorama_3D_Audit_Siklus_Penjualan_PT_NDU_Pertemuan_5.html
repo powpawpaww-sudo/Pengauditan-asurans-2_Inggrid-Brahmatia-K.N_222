@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diorama 3D Interaktif Audit Siklus Penjualan — PT Nusantara Distribusi Utama (NDU)</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: rgba(15, 23, 42, 0.92);
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --blue: #38bdf8;
+    --green: #34d399;
+    --red: #f87171;
+    --amber: #fbbf24;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; width: 100vw; }
+  #canvas-container { width: 100%; height: 100%; position: absolute; inset: 0; cursor: grab; }
+  #canvas-container:active { cursor: grabbing; }
+
+  /* Top HUD */
+  .hud-top {
+    position: absolute; top: 16px; left: 16px; right: 340px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 18px; backdrop-filter: blur(8px);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    z-index: 10; pointer-events: auto;
+  }
+  .hud-top h1 { font-size: 1rem; color: var(--blue); font-weight: 700; }
+  .hud-top p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .hud-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    font-family: monospace; font-size: 0.72rem; padding: 4px 8px;
+    border-radius: 6px; background: #1e293b; border: 1px solid #475569; color: #e2e8f0;
+  }
+
+  /* Right Inspector Card */
+  .hud-right {
+    position: absolute; top: 16px; right: 16px; bottom: 16px; width: 310px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; gap: 12px; overflow-y: auto; z-index: 10;
+  }
+  .hud-right h2 { font-size: 0.92rem; color: var(--blue); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .station-btn {
+    width: 100%; text-align: left; background: #1e293b; border: 1px solid #334155;
+    border-radius: 8px; padding: 10px 12px; color: var(--text); cursor: pointer;
+    transition: all 0.2s ease; display: flex; flex-direction: column; gap: 3px;
+  }
+  .station-btn:hover, .station-btn.active { border-color: var(--blue); background: #0f172a; transform: translateX(-2px); }
+  .station-btn .st-title { font-size: 0.82rem; font-weight: 700; display: flex; justify-content: space-between; }
+  .station-btn .st-sub { font-size: 0.72rem; color: var(--muted); }
+  .tag-red { color: var(--red); }
+  .tag-amber { color: var(--amber); }
+  .tag-green { color: var(--green); }
+
+  .detail-box {
+    background: #020617; border: 1px solid var(--blue); border-radius: 8px;
+    padding: 12px; font-size: 0.8rem; line-height: 1.5; color: #cbd5e1;
+  }
+  .detail-box strong { color: #ffffff; }
+  .detail-metric {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed #334155;
+    font-family: monospace; font-size: 0.78rem; color: var(--amber);
+  }
+
+  /* Bottom Controls */
+  .hud-bottom {
+    position: absolute; bottom: 16px; left: 16px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 14px; display: flex; gap: 10px; align-items: center;
+    font-size: 0.76rem; color: var(--muted); z-index: 10;
+  }
+  .btn-ctrl {
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 0.75rem; font-weight: 600;
+  }
+  .btn-ctrl:hover { background: #334155; border-color: var(--blue); }
+
+  @media (max-width: 860px) {
+    .hud-top { right: 16px; }
+    .hud-right { top: auto; left: 16px; right: 16px; width: auto; height: 240px; }
+    .hud-bottom { bottom: 266px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<div class="hud-top">
+  <div>
+    <h1>DIORAMA 3D AUDIT SIKLUS PENJUALAN &amp; PENAGIHAN — PT NUSANTARA DISTRIBUSI UTAMA (NDU)</h1>
+    <p>KAP Swakarsa &amp; Rekan | Periode: 31 Desember 2023 | Indeks KKP: E-7 (Pertemuan 5) | Kontinuitas P1–P4</p>
+  </div>
+  <div class="hud-badges">
+    <span class="badge">PM: Rp 125jt</span>
+    <span class="badge">TE/TM: Rp 75jt</span>
+    <span class="badge" style="color:#34d399;">AR Audited: Rp 3,15M</span>
+  </div>
+</div>
+
+<div class="hud-right">
+  <h2>Stasiun Inspeksi Diorama (Klik untuk Fokus)</h2>
+
+  <button class="station-btn active" onclick="focusStation(0, this)">
+    <div class="st-title"><span>1. Gudang &amp; Dermaga Pengiriman</span><span class="tag-red">AJE-1 &amp; AJE-2</span></div>
+    <div class="st-sub">Uji Cutoff (BL-7722) &amp; Sham Sales (INV-8812)</div>
+  </button>
+
+  <button class="station-btn" onclick="focusStation(1, this)">
+    <div class="st-title"><span>2. Gerbang Otorisasi Kredit ERP</span><span class="tag-amber">AJE-4</span></div>
+    <div class="st-sub">Bypass Limit Kredit CUST-004 Toko Sumber Rejeki</div>
+  </button>
+
+  <button class="station-btn" onclick="focusStation(2, this)">
+    <div class="st-title"><span>3. Ruang Billing &amp; Master Harga</span><span class="tag-amber">AJE-3</span></div>
+    <div class="st-sub">Underbilled Pricing Error INV-8815 (+Rp 30jt)</div>
+  </button>
+
+  <button class="station-btn" onclick="focusStation(3, this)">
+    <div class="st-title"><span>4. Loket Kasir &amp; Brankas Bank</span><span class="tag-red">SA 240</span></div>
+    <div class="st-sub">Indikasi Fraud Lapping CR-2023-1202 (8 Hari)</div>
+  </button>
+
+  <button class="station-btn" onclick="focusStation(4, this)">
+    <div class="st-title"><span>5. Ruang Partner KAP Swakarsa</span><span class="tag-green">OPINI SA 700</span></div>
+    <div class="st-sub">Rekonsiliasi Top Schedule E-1 &amp; Sign-Off</div>
+  </button>
+
+  <div class="detail-box" id="detailBox">
+    <strong>1. Gudang &amp; Dermaga Pengiriman (KKP E-1.3):</strong><br>
+    Ditemukan 2 anomali material akhir tahun: truk pengiriman <strong>BL-2023-7722</strong> (CV Megah Sentosa, Rp 820jt) baru keluar gudang 03 Jan 2024 namun dicatat 2023 (<em>Cutoff</em>), serta <strong>INV-2023-8812</strong> (PT Elektrindo, Rp 310jt) tanpa pengiriman fisik (<em>Sham Sales</em>).
+    <div class="detail-metric">Usulan Koreksi: AJE-1 (Rp 310jt) &amp; AJE-2 (Rp 820jt)</div>
+  </div>
+</div>
+
+<div class="hud-bottom">
+  <button class="btn-ctrl" onclick="resetCamera()">Reset Kamera</button>
+  <button class="btn-ctrl" id="btnPause" onclick="togglePause()">Jeda Animasi</button>
+  <span>Seret mouse untuk memutar 360° &bull; Scroll untuk zoom</span>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1120);
+  scene.fog = new THREE.Fog(0x0b1120, 28, 65);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  // Lights
+  const ambient = new THREE.AmbientLight(0xdbeafe, 0.65);
+  scene.add(ambient);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+  dirLight.position.set(14, 22, 16);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 2048;
+  dirLight.shadow.mapSize.height = 2048;
+  scene.add(dirLight);
+
+  const accentLight = new THREE.PointLight(0x38bdf8, 0.8, 30);
+  accentLight.position.set(-8, 8, -8);
+  scene.add(accentLight);
+
+  // Base Platform (Diorama Plinth)
+  const baseGeo = new THREE.BoxGeometry(20, 1.2, 16);
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+  const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+  baseMesh.position.y = -0.6;
+  baseMesh.receiveShadow = true;
+  scene.add(baseMesh);
+
+  // Grid helper on top of plinth
+  const grid = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b);
+  grid.position.y = 0.02;
+  scene.add(grid);
+
+  // Road / Conveyor Path connecting stations
+  const roadGeo = new THREE.PlaneGeometry(16, 2.2);
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
+  const road = new THREE.Mesh(roadGeo, roadMat);
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(0, 0.03, 3.5);
+  road.receiveShadow = true;
+  scene.add(road);
+
+  function createBuilding(x, z, w, h, d, color, roofColor) {
+    const group = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.6 })
+    );
+    body.position.y = h / 2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    group.add(body);
+
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.3, 0.25, d + 0.3),
+      new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.5 })
+    );
+    roof.position.y = h + 0.12;
+    roof.castShadow = true;
+    group.add(roof);
+
+    group.position.set(x, 0, z);
+    scene.add(group);
+    return group;
+  }
+
+  // Station 1: Warehouse (Gudang & Dermaga)
+  createBuilding(-6, -2.5, 4.6, 3.2, 3.8, 0x3b82f6, 0x1d4ed8);
+  // Animated Delivery Truck (BL-2023-7722 Cutoff)
+  const truck = new THREE.Group();
+  const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.3, 1.2), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+  cargo.position.set(-0.4, 0.85, 0); cargo.castShadow = true;
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 1.15), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+  cab.position.set(1.1, 0.7, 0); cab.castShadow = true;
+  truck.add(cargo, cab);
+  truck.position.set(-6, 0, 3.5);
+  scene.add(truck);
+
+  // Station 2: Credit Control Gate (Gerbang Limit Kredit)
+  createBuilding(-1, -3, 2.8, 2.4, 2.6, 0xf59e0b, 0xb45309);
+  const gateBar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 2.4), new THREE.MeshStandardMaterial({ color: 0xfef08a }));
+  gateBar.position.set(-1, 1.0, 0.2);
+  scene.add(gateBar);
+
+  // Station 3: Billing & ERP Office
+  createBuilding(3.5, -2.8, 3.4, 3.6, 3.0, 0x06b6d4, 0x0e7490);
+
+  // Station 4: Cashier & Bank Vault (Lapping)
+  createBuilding(7, 0.5, 2.8, 2.6, 2.8, 0xdc2626, 0x991b1b);
+
+  // Station 5: KAP Swakarsa & Rekan Audit Office
+  createBuilding(0, 6.2, 4.2, 2.2, 2.4, 0x10b981, 0x047857);
+
+  // Floating Beacon Spheres over each station
+  const beaconCoords = [
+    [-6, 4.2, -2.5, 0xf87171],
+    [-1, 3.4, -3.0, 0xfbbf24],
+    [3.5, 4.6, -2.8, 0x38bdf8],
+    [7, 3.6, 0.5, 0xf87171],
+    [0, 3.2, 6.2, 0x34d399]
+  ];
+  const beacons = beaconCoords.map(([x, y, z, col]) => {
+    const m = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.45, 0),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45 })
+    );
+    m.position.set(x, y, z);
+    scene.add(m);
+    return m;
+  });
+
+  // Orbit control state (pure JS, zero extra dependencies)
+  let isDragging = false, prevX = 0, prevY = 0;
+  let theta = 0.65, phi = 0.95, radius = 24;
+  let targetPos = new THREE.Vector3(0, 1, 0);
+  let desiredTarget = new THREE.Vector3(0, 1, 0);
+  let paused = false;
+
+  function updateCamera() {
+    camera.position.x = targetPos.x + radius * Math.sin(phi) * Math.sin(theta);
+    camera.position.y = targetPos.y + radius * Math.cos(phi);
+    camera.position.z = targetPos.z + radius * Math.sin(phi) * Math.cos(theta);
+    camera.lookAt(targetPos);
+  }
+
+  container.addEventListener('mousedown', e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+  window.addEventListener('mouseup', () => isDragging = false);
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    theta -= (e.clientX - prevX) * 0.008;
+    phi = Math.max(0.25, Math.min(1.45, phi - (e.clientY - prevY) * 0.008));
+    prevX = e.clientX; prevY = e.clientY;
+  });
+  container.addEventListener('wheel', e => {
+    radius = Math.max(10, Math.min(38, radius + e.deltaY * 0.02));
+  });
+
+  const stationDetails = [
+    {
+      pos: new THREE.Vector3(-6, 1.5, -1),
+      html: `<strong>1. Gudang &amp; Dermaga Pengiriman (KKP E-1.3):</strong><br>
+      Truk pengiriman <strong>BL-2023-7722</strong> (CV Megah Sentosa, Rp 820jt) baru keluar gudang 03 Jan 2024 namun dicatat 2023 (<em>Cutoff</em>), serta <strong>INV-2023-8812</strong> (PT Elektrindo, Rp 310jt) tanpa pengiriman fisik (<em>Sham Sales</em>).
+      <div class="detail-metric">Usulan Koreksi: AJE-1 (Rp 310jt) &amp; AJE-2 (Rp 820jt)</div>`
+    },
+    {
+      pos: new THREE.Vector3(-1, 1.2, -2.5),
+      html: `<strong>2. Gerbang Otorisasi Kredit ERP (KKP E-1.2):</strong><br>
+      Pesanan <strong>Toko Sumber Rejeki (CUST-004)</strong> di-bypass tenaga penjual tanpa persetujuan Manajer Kredit sehingga saldo mencapai Rp 450jt (limit resmi Rp 200jt).
+      <div class="detail-metric">Usulan Koreksi: AJE-4 Tambahan CKP Rp 42.500.000</div>`
+    },
+    {
+      pos: new THREE.Vector3(3.5, 1.8, -2.5),
+      html: `<strong>3. Ruang Billing &amp; Master Harga (KKP E-1.3):</strong><br>
+      Faktur <strong>INV-2023-8815</strong> (PT Sarana Elektro) ditagihkan Rp 1,2jt/unit, lebih rendah dari Master Price List resmi Rp 1,5jt/unit untuk 100 unit.
+      <div class="detail-metric">Usulan Koreksi: AJE-3 Underbilled +Rp 30.000.000</div>`
+    },
+    {
+      pos: new THREE.Vector3(7, 1.3, 0.5),
+      html: `<strong>4. Loket Kasir &amp; Brankas Bank (SA 240 / KKP E-5):</strong><br>
+      Pelunasan <strong>CV Cahaya Mandiri (CR-2023-1202)</strong> sebesar Rp 120jt diterima 10 Des 2023 namun ditahan kasir 8 hari sebelum disetor ke bank pada 18 Des 2023.
+      <div class="detail-metric">Rekomendasi: Pemisahan Tugas &amp; Daily Deposit Intact</div>`
+    },
+    {
+      pos: new THREE.Vector3(0, 1.2, 6.2),
+      html: `<strong>5. Ruang Partner KAP Swakarsa &amp; Rekan (SA 700):</strong><br>
+      Total salah saji bersih Piutang &amp; Penjualan Rp 1.100.000.000 (&gt; TE Rp 75jt). Pasca pembukuan AJE-1 s.d. AJE-4, Piutang Audited Rp 3.150.000.000 &amp; Penjualan Rp 27.400.000.000 disajikan wajar.
+      <div class="detail-metric">Opini: Wajar Tanpa Pengecualian (Pasca AJE-1..4)</div>`
+    }
+  ];
+
+  function focusStation(idx, btn) {
+    document.querySelectorAll('.station-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    desiredTarget.copy(stationDetails[idx].pos);
+    document.getElementById('detailBox').innerHTML = stationDetails[idx].html;
+  }
+
+  function resetCamera() {
+    desiredTarget.set(0, 1, 0);
+    theta = 0.65; phi = 0.95; radius = 24;
+  }
+
+  function togglePause() {
+    paused = !paused;
+    document.getElementById('btnPause').textContent = paused ? 'Lanjut Animasi' : 'Jeda Animasi';
+  }
+
+  let clock = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    if (!paused) {
+      clock += 0.02;
+      truck.position.x = -6 + Math.sin(clock * 0.6) * 2.2;
+      gateBar.rotation.z = Math.sin(clock * 1.4) * 0.35;
+      beacons.forEach((b, i) => {
+        b.rotation.y += 0.025;
+        b.position.y = beaconCoords[i][1] + Math.sin(clock * 2 + i) * 0.18;
+      });
+    }
+    targetPos.lerp(desiredTarget, 0.08);
+    updateCamera();
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  animate();
+</script>
+</body>
+</html>
